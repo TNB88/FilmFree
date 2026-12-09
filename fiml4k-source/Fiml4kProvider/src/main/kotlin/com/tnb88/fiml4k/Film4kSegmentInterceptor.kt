@@ -1,5 +1,6 @@
 package com.tnb88.fiml4k
 
+import android.util.Log
 import java.io.IOException
 import java.net.ConnectException
 import java.net.SocketTimeoutException
@@ -23,6 +24,7 @@ internal object Film4kSegmentInterceptor : Interceptor {
         val key = original.url.toString()
         var range = ByteRange.parse(original.header("Range"))
         var prefixLength = prefixLengths[key]
+        Log.i(TAG, "request host=${original.url.host} range=${original.header("Range")} cachedPrefix=$prefixLength")
 
         // The player may first seek into a wrapped media resource. Learn its small PNG prefix,
         // then shift the requested byte range so the player sees offsets relative to the MP4.
@@ -48,6 +50,7 @@ internal object Film4kSegmentInterceptor : Interceptor {
 
         val body = response.body ?: return response
         val isPngResponse = body.contentType()?.let { it.type == "image" && it.subtype == "png" } == true
+        Log.i(TAG, "response code=${response.code} contentType=${body.contentType()} contentRange=${response.header("Content-Range")} length=${body.contentLength()} requestRange=${request.header("Range")} wrapped=$isPngResponse prefix=$prefixLength")
         if (!isPngResponse) {
             return if (response.code == 206 && prefixLength != null && range != null) {
                 response.withMp4Range(prefixLength)
@@ -58,6 +61,7 @@ internal object Film4kSegmentInterceptor : Interceptor {
         if (response.code == 200) {
             val offset = segmentOffset(source.peek()) ?: return response
             prefixLengths[key] = offset
+            Log.i(TAG, "strip full response offset=$offset length=${body.contentLength()}")
             return response.withMp4Body(offset)
         }
 
@@ -76,11 +80,13 @@ internal object Film4kSegmentInterceptor : Interceptor {
         // Expand a finite first range by the wrapper size, otherwise stripping the prefix would
         // return fewer bytes than the player requested.
         if (contentRange.end != null && range?.end != null) {
+            Log.i(TAG, "retry first finite range end=${range.end} wrapper=$offset")
             response.close()
             val expanded = original.withRange(ByteRange(0, range.end + offset))
             response = recoveryClient.newCall(expanded).execute()
             val expandedBody = response.body ?: return response
             val expandedOffset = segmentOffset(expandedBody.source().peek()) ?: return response
+            Log.i(TAG, "strip retried range offset=$expandedOffset contentRange=${response.header("Content-Range")} length=${expandedBody.contentLength()}")
             return response.withMp4Body(expandedOffset)
         }
         return response.withMp4Body(offset)
@@ -182,6 +188,7 @@ internal object Film4kSegmentInterceptor : Interceptor {
     }
 
     private val PNG = "89504e470d0a1a0a".decodeHex()
+    private const val TAG = "Film4kSegment"
     private val RANGE = Regex("bytes=(\\d+)-(\\d*)")
     private val CONTENT_RANGE = Regex("bytes (\\d+)-(\\d+)/(\\d+|\\*)")
     private val recoveryClient by lazy {
