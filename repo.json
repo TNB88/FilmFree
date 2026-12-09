@@ -3,6 +3,6 @@
     "description": "https://t.me/cs3vn",
     "manifestVersion": 1,
     "pluginLists": [
-      "https://raw.githubusercontent.com/TNB88/FilmFree/refs/heads/main/plugins.json?manifest=20261209-film4k-v5"
+      "https://raw.githubusercontent.com/TNB88/FilmFree/d27ec92bbd2e90983dc2703657ae4349a391ea02/plugins.json"
     ]
 }
