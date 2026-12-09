@@ -208,16 +208,16 @@
         "fileHash":  "sha256-64c7576930bdec8c5d6413a56644209a37af5acba69b5ff9e280f97fab9a29eb"
     },
     {
-        "url": "https://raw.githubusercontent.com/TNB88/FilmFree/main/unlocked_gitlab/Fiml4kProvider.cs3",
+        "url": "https://raw.githubusercontent.com/TNB88/FilmFree/main/unlocked_gitlab/Fiml4kProvider.cs3?v=2",
         "status": 1,
-        "version": 1,
+        "version": 2,
         "name": "Film4K",
         "internalName": "Fiml4kProvider",
         "authors": [
             "TNB88"
         ],
         "description": "Film4K – phim lẻ, phim bộ, tìm kiếm và phát HLS",
-        "fileSize": 22919,
+        "fileSize": 23747,
         "repositoryUrl": "https://github.com/TNB88/FilmFree",
         "tvTypes": [
             "Movie",
@@ -226,6 +226,6 @@
         "iconUrl": "https://raw.githubusercontent.com/TNB88/FilmFree/main/icon/fiml4k.png",
         "language": "vi",
         "apiVersion": 1,
-        "fileHash": "sha256-0e1df023f8c23fef91c18bc7715d8bf24ab2c6c7f5f35ddc405da64638aefdb4"
+        "fileHash": "sha256-16d7280001d61ae75b171b2d7e0e450ad51718660983ad8e15fc88be32bf4456"
     }
 ]

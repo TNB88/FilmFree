@@ -1,7 +1,12 @@
 package com.tnb88.fiml4k
 
+import java.net.ConnectException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
+import java.util.concurrent.TimeUnit
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
 import okhttp3.Response
 import okhttp3.ResponseBody
 import okio.BufferedSource
@@ -9,7 +14,18 @@ import okio.ByteString.Companion.decodeHex
 
 internal object Film4kSegmentInterceptor : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
-        val response = chain.proceed(chain.request())
+        val request = chain.request()
+        val response = try {
+            chain.proceed(request)
+        } catch (error: java.io.IOException) {
+            // Re-resolve only a media CDN transport failure through Android's normal DNS.
+            // HTTP errors from the CDN continue to reach the player as-is.
+            if (request.method != "GET" || !request.url.host.endsWith(".tiktokcdn.com") ||
+                chain.call().isCanceled() || (error !is ConnectException &&
+                    error !is SocketTimeoutException && error !is UnknownHostException)
+            ) throw error
+            recoveryClient.newCall(request).execute()
+        }
         val body = response.body ?: return response
         if (response.code != 200 || body.contentType()?.let { it.type != "image" || it.subtype != "png" } != false) {
             return response
@@ -52,6 +68,12 @@ internal object Film4kSegmentInterceptor : Interceptor {
     }
 
     private val PNG = "89504e470d0a1a0a".decodeHex()
+    private val recoveryClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(5, TimeUnit.SECONDS)
+            .readTimeout(12, TimeUnit.SECONDS)
+            .build()
+    }
     private const val IEND = 0x49454e44
     private const val MAX_HEADER = 1_048_576L
     private val MP4_BOXES = setOf(0x66747970, 0x73747970, 0x6d6f6f66, 0x6d6f6f76, 0x73696478)

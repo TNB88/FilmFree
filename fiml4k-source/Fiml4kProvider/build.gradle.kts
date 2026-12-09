@@ -1,4 +1,4 @@
-version = 1
+version = 2
 
 cloudstream {
     description = "Film4K – phim lẻ, phim bộ, tìm kiếm và phát HLS"
