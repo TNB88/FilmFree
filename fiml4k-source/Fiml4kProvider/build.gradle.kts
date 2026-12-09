@@ -1,4 +1,4 @@
-version = 3
+version = 4
 
 cloudstream {
     description = "Film4K – phim mới, xem nhiều, điểm cao; nhãn 4K/HD, lồng tiếng, phụ đề và số tập"

@@ -208,16 +208,16 @@
         "fileHash":  "sha256-64c7576930bdec8c5d6413a56644209a37af5acba69b5ff9e280f97fab9a29eb"
     },
     {
-        "url": "https://raw.githubusercontent.com/TNB88/FilmFree/main/unlocked_gitlab/Fiml4kProvider.cs3?v=3",
+        "url": "https://raw.githubusercontent.com/TNB88/FilmFree/main/unlocked_gitlab/Fiml4kProvider.cs3?v=4",
         "status": 1,
-        "version": 3,
+        "version": 4,
         "name": "Film4K",
         "internalName": "Fiml4kProvider",
         "authors": [
             "TNB88"
         ],
         "description": "Film4K – phim mới, xem nhiều, điểm cao; nhãn 4K/HD, lồng tiếng, phụ đề và số tập",
-        "fileSize": 24934,
+        "fileSize": 29409,
         "repositoryUrl": "https://github.com/TNB88/FilmFree",
         "tvTypes": [
             "Movie",
@@ -226,6 +226,6 @@
         "iconUrl": "https://raw.githubusercontent.com/TNB88/FilmFree/main/icon/fiml4k.png",
         "language": "vi",
         "apiVersion": 1,
-        "fileHash": "sha256-9050709ae90a003c9f7d86eadca6a68f0502841bafc0b51ba9a908b9a20b9434"
+        "fileHash": "sha256-00b522bcca5f13c84a1b100da296b1c7ec15bbfb963a365f7b3d89bbc6837b05"
     }
 ]
