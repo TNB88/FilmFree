@@ -6,6 +6,7 @@ import com.lagradost.cloudstream3.MainAPI
 import com.lagradost.cloudstream3.MainPageRequest
 import com.lagradost.cloudstream3.SearchResponse
 import com.lagradost.cloudstream3.SearchResponseList
+import com.lagradost.cloudstream3.SearchQuality
 import com.lagradost.cloudstream3.SubtitleFile
 import com.lagradost.cloudstream3.TvType
 import com.lagradost.cloudstream3.app
@@ -39,8 +40,12 @@ class Fiml4kProvider : MainAPI() {
     override val supportedTypes = setOf(TvType.Movie, TvType.TvSeries)
     override val mainPage = mainPageOf(
         "" to "Mới cập nhật",
-        "type=movie" to "Phim lẻ",
-        "type=tv" to "Phim bộ",
+        "type=movie&sort=updatedAt" to "Phim lẻ mới",
+        "type=tv&sort=updatedAt" to "Phim bộ mới",
+        "type=movie&sort=views" to "Phim lẻ xem nhiều",
+        "type=tv&sort=views" to "Phim bộ xem nhiều",
+        "type=movie&sort=score" to "Phim lẻ điểm cao",
+        "type=tv&sort=score" to "Phim bộ điểm cao",
         "genre=Phim Hành Động" to "Phim hành động",
         "genre=Phim Hài" to "Phim hài",
         "genre=Phim Chính Kịch" to "Phim chính kịch",
@@ -73,9 +78,11 @@ class Fiml4kProvider : MainAPI() {
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
         val host = origin()
-        val query = request.data.split('=', limit = 2)
         val url = endpoint(host, "home").newBuilder().addQueryParameter("page", page.toString())
-        if (query.size == 2) url.addQueryParameter(query[0], query[1])
+        request.data.split('&').forEach { parameter ->
+            val pair = parameter.split('=', limit = 2)
+            if (pair.size == 2 && pair[0].isNotBlank()) url.addQueryParameter(pair[0], pair[1])
+        }
         val response = fetch(url.build())
         val items = cards(response, host)
         return newHomePageResponse(request.name, items, items.isNotEmpty() && response.optBoolean("more"))
@@ -198,15 +205,20 @@ class Fiml4kProvider : MainAPI() {
             val url = page(host, "movie", slug)
             val poster = artwork(host, movie.localized("poster"))
             val year = movie.positiveInt("year")
+            val cardTitle = movie.cardTitle(title)
+            val quality = movie.cardQuality()
             if (movie.optString("mediaType") == "tv") {
-                newTvSeriesSearchResponse(title, url, TvType.TvSeries) {
+                newTvSeriesSearchResponse(cardTitle, url, TvType.TvSeries) {
                     posterUrl = poster
                     this.year = year
+                    this.quality = quality
+                    episodes = movie.positiveInt("epCount") ?: movie.positiveInt("epTotal")
                 }
             } else {
-                newMovieSearchResponse(title, url, TvType.Movie) {
+                newMovieSearchResponse(cardTitle, url, TvType.Movie) {
                     posterUrl = poster
                     this.year = year
+                    this.quality = quality
                 }
             }
         }.distinctBy { it.url }
@@ -233,6 +245,20 @@ private fun artwork(origin: HttpUrl, value: String?): String? =
     value?.let(origin::resolve)?.takeIf { it.isHttps }?.toString()
 
 private fun JSONObject.positiveInt(key: String): Int? = optInt(key).takeIf { it > 0 }
+
+private fun JSONObject.cardTitle(title: String): String {
+    val labels = mutableListOf<String>()
+    if (optString("viDub") == "true") labels += "Lồng tiếng"
+    if (optString("viSubs") == "true") labels += "Phụ đề"
+    return if (labels.isEmpty()) title else "$title · ${labels.joinToString(" · ")}"
+}
+
+private fun JSONObject.cardQuality(): SearchQuality? = when {
+    optString("maxRes").contains("4k", ignoreCase = true) -> SearchQuality.FourK
+    (positiveInt("maxHeight") ?: 0) >= 1440 -> SearchQuality.UHD
+    (positiveInt("maxHeight") ?: 0) >= 720 || optString("maxRes").contains("1080") -> SearchQuality.HD
+    else -> null
+}
 
 private fun JSONObject.localized(key: String): String? =
     when (val value = opt(key)) {

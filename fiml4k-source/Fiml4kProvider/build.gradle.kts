@@ -1,7 +1,7 @@
-version = 2
+version = 3
 
 cloudstream {
-    description = "Film4K – phim lẻ, phim bộ, tìm kiếm và phát HLS"
+    description = "Film4K – phim mới, xem nhiều, điểm cao; nhãn 4K/HD, lồng tiếng, phụ đề và số tập"
     authors = listOf("TNB88")
     status = 1
     tvTypes = listOf("Movie", "TvSeries")
