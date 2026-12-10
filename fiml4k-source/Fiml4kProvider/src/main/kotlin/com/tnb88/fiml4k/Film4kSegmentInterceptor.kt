@@ -63,10 +63,16 @@ internal object Film4kSegmentInterceptor : Interceptor {
             val ct = body.contentType()
             if (pathLower.endsWith(".m3u8") || ct?.subtype?.contains("mpegurl", ignoreCase = true) == true) {
                 val text = body.string()
-                val normalized = normalizeMasterPlaylist(text)
-                val outType = (ct?.toString() ?: "application/vnd.apple.mpegurl; charset=utf-8").toMediaType()
+                val normalized = try {
+                    normalizeMasterPlaylist(text)
+                } catch (t: Throwable) {
+                    Log.w(TAG, "normalizeMasterPlaylist failed", t)
+                    text
+                }
+                val outType = ct ?: "application/vnd.apple.mpegurl; charset=utf-8".toMediaType()
                 val outBody = normalized.toByteArray(Charsets.UTF_8).toResponseBody(outType)
                 return response.newBuilder()
+                    .removeHeader("Content-Encoding")
                     .header("Content-Type", outType.toString())
                     .header("Content-Length", outBody.contentLength().toString())
                     .body(outBody)
@@ -74,10 +80,16 @@ internal object Film4kSegmentInterceptor : Interceptor {
             }
             if (pathLower.endsWith(".vtt") || ct?.subtype?.contains("vtt", ignoreCase = true) == true) {
                 val text = body.string()
-                val cleaned = cleanWebVtt(text)
-                val outType = (ct?.toString() ?: "text/vtt; charset=utf-8").toMediaType()
+                val cleaned = try {
+                    cleanWebVtt(text)
+                } catch (t: Throwable) {
+                    Log.w(TAG, "cleanWebVtt failed", t)
+                    text
+                }
+                val outType = ct ?: "text/vtt; charset=utf-8".toMediaType()
                 val outBody = cleaned.toByteArray(Charsets.UTF_8).toResponseBody(outType)
                 return response.newBuilder()
+                    .removeHeader("Content-Encoding")
                     .header("Content-Type", outType.toString())
                     .header("Content-Length", outBody.contentLength().toString())
                     .body(outBody)
@@ -522,7 +534,7 @@ internal object Film4kSegmentInterceptor : Interceptor {
     )
 
     internal fun normalizeMasterPlaylist(playlist: String): String {
-        val rawLines = playlist.split(Regex("\\r?\\n"), limit = -1)
+        val rawLines = playlist.replace("\r\n", "\n").replace('\r', '\n').split('\n')
         val hasStreamInf = rawLines.any { it.trim().startsWith("#EXT-X-STREAM-INF:") }
         val hasAudioMedia = rawLines.any {
             val t = it.trim()
