@@ -193,9 +193,30 @@ class Fiml4kProvider : MainAPI() {
         Film4kSegmentInterceptor
 
     private suspend fun fetch(url: HttpUrl): JSONObject {
-        val result = app.get(url.toString(), headers = mapOf("Accept" to "application/json"), timeout = 15)
-        check(result.code in 200..299) { "Film4K trả về HTTP ${result.code}" }
-        return JSONObject(result.text)
+        var lastError: Exception? = null
+        var lastCode: Int? = null
+        try {
+            val result = app.get(url.toString(), headers = mapOf("Accept" to "application/json"), timeout = 15)
+            if (result.code in 200..299) return JSONObject(result.text)
+            lastCode = result.code
+            if (result.code != 429 && result.code < 500) {
+                throw IllegalStateException("Film4K trả về HTTP ${result.code}")
+            }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            lastError = error
+        }
+
+        val altHost = alternateFilm4kHost(url.host)
+        if (altHost != null) {
+            val altUrl = url.newBuilder().host(altHost).build()
+            val retry = app.get(altUrl.toString(), headers = mapOf("Accept" to "application/json"), timeout = 15)
+            if (retry.code in 200..299) return JSONObject(retry.text)
+            check(retry.code in 200..299) { "Film4K trả về HTTP ${retry.code}" }
+        }
+        if (lastError != null) throw lastError
+        throw IllegalStateException("Film4K trả về HTTP ${lastCode ?: 503}")
     }
 
     private fun cards(data: JSONObject, host: HttpUrl): List<SearchResponse> =
@@ -232,6 +253,12 @@ class Fiml4kProvider : MainAPI() {
 
 private const val DOMAIN_FILE = "https://raw.githubusercontent.com/TNB88/FilmFree/main/domainfiml4k.txt"
 private val SLUG = Regex("[A-Za-z0-9][A-Za-z0-9_.-]{0,180}")
+
+private fun alternateFilm4kHost(host: String): String? = when (host.lowercase()) {
+    "fiml4k.fun", "www.fiml4k.fun" -> "film4k.pl"
+    "film4k.pl", "www.film4k.pl" -> "fiml4k.fun"
+    else -> null
+}
 
 private fun endpoint(host: HttpUrl, route: String, slug: String? = null): HttpUrl =
     host.newBuilder().addPathSegment("api").addPathSegment(route).apply {
