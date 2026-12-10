@@ -200,8 +200,8 @@ internal object Film4kSegmentInterceptor : Interceptor {
             lastError = error
         }
 
-        val altHost = alternateFilm4kHost(host)
-        if (altHost != null) {
+        for (altHost in alternateFilm4kHosts(host)) {
+            if (chain != null && chain.call().isCanceled()) break
             val altUrl = request.url.newBuilder().host(altHost).build()
             val altReqBuilder = request.newBuilder().url(altUrl)
             val ref = request.header("Referer")
@@ -210,11 +210,21 @@ internal object Film4kSegmentInterceptor : Interceptor {
             }
             val altReq = altReqBuilder.build()
             Log.i(TAG, "Failing over Film4K origin $host -> $altHost")
-            return recoveryClient.newCall(altReq).execute()
+            try {
+                val altRes = recoveryClient.newCall(altReq).execute()
+                if (!shouldRetryHttp(altRes.code)) {
+                    return altRes
+                }
+                response?.close()
+                response = altRes
+            } catch (error: IOException) {
+                lastError = error
+            }
         }
 
+        if (response != null) return response
         if (lastError != null) throw lastError
-        return response ?: recoveryClient.newCall(request).execute()
+        return recoveryClient.newCall(request).execute()
     }
 
     private fun executeTiktokWithFailover(request: Request, host: String, chain: Interceptor.Chain?): Response {
@@ -725,13 +735,16 @@ internal object Film4kSegmentInterceptor : Interceptor {
             plain.contains("chuc ban xem phim vui ve")
     }
 
-    private fun isFilm4kHost(host: String): Boolean =
-        host == "fiml4k.fun" || host == "www.fiml4k.fun" || host == "film4k.pl" || host == "www.film4k.pl"
+    private val FILM4K_HOSTS = listOf("fiml4k.fun", "film4k.net", "film4k.pl")
 
-    private fun alternateFilm4kHost(host: String): String? = when (host) {
-        "fiml4k.fun", "www.fiml4k.fun" -> "film4k.pl"
-        "film4k.pl", "www.film4k.pl" -> "fiml4k.fun"
-        else -> null
+    private fun isFilm4kHost(host: String): Boolean {
+        val clean = host.lowercase(Locale.US).removePrefix("www.")
+        return clean in FILM4K_HOSTS
+    }
+
+    private fun alternateFilm4kHosts(host: String): List<String> {
+        val clean = host.lowercase(Locale.US).removePrefix("www.")
+        return FILM4K_HOSTS.filterNot { it == clean }
     }
 
     private data class ByteRange(val start: Long, val end: Long?) {

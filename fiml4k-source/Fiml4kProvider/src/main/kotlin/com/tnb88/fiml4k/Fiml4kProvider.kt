@@ -208,12 +208,17 @@ class Fiml4kProvider : MainAPI() {
             lastError = error
         }
 
-        val altHost = alternateFilm4kHost(url.host)
-        if (altHost != null) {
-            val altUrl = url.newBuilder().host(altHost).build()
-            val retry = app.get(altUrl.toString(), headers = mapOf("Accept" to "application/json"), timeout = 15)
-            if (retry.code in 200..299) return JSONObject(retry.text)
-            check(retry.code in 200..299) { "Film4K trả về HTTP ${retry.code}" }
+        for (altHost in alternateFilm4kHosts(url.host)) {
+            try {
+                val altUrl = url.newBuilder().host(altHost).build()
+                val retry = app.get(altUrl.toString(), headers = mapOf("Accept" to "application/json"), timeout = 15)
+                if (retry.code in 200..299) return JSONObject(retry.text)
+                lastCode = retry.code
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                lastError = error
+            }
         }
         if (lastError != null) throw lastError
         throw IllegalStateException("Film4K trả về HTTP ${lastCode ?: 503}")
@@ -254,10 +259,11 @@ class Fiml4kProvider : MainAPI() {
 private const val DOMAIN_FILE = "https://raw.githubusercontent.com/TNB88/FilmFree/main/domainfiml4k.txt"
 private val SLUG = Regex("[A-Za-z0-9][A-Za-z0-9_.-]{0,180}")
 
-private fun alternateFilm4kHost(host: String): String? = when (host.lowercase()) {
-    "fiml4k.fun", "www.fiml4k.fun" -> "film4k.pl"
-    "film4k.pl", "www.film4k.pl" -> "fiml4k.fun"
-    else -> null
+private val FILM4K_HOSTS = listOf("fiml4k.fun", "film4k.net", "film4k.pl")
+
+private fun alternateFilm4kHosts(host: String): List<String> {
+    val clean = host.lowercase().removePrefix("www.")
+    return FILM4K_HOSTS.filterNot { it == clean }
 }
 
 private fun endpoint(host: HttpUrl, route: String, slug: String? = null): HttpUrl =
