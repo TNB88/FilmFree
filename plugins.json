@@ -82,16 +82,16 @@
         "fileHash":  "sha256-bc8ee71e62c0537d4090d8b459b04fe7a557fffa7beeeeb3061800cc007f3988"
     },
     {
-        "url":  "https://raw.githubusercontent.com/TNB88/FilmFree/ce08d9f70f37b507706791297d08864f3b05870e/unlocked_gitlab/NguonCProvider.cs3",
+        "url":  "https://raw.githubusercontent.com/TNB88/FilmFree/8c526085d845a0e1ea7368462dc5d254e8c3d5ee/unlocked_gitlab/NguonCProvider.cs3",
         "status":  1,
-        "version":  231,
+        "version":  232,
         "name":  "NguonCProvider",
         "internalName":  "NguonCProvider",
         "authors":  [
                         "anhdaden",
                         "local-unlock"
                     ],
-        "fileSize":  43055,
+        "fileSize":  55343,
         "repositoryUrl":  "https://github.com/TNB88/FilmFree",
         "tvTypes":  [
                         "Anime",
@@ -100,7 +100,7 @@
                     ],
         "iconUrl":  "https://raw.githubusercontent.com/TNB88/FilmFree/refs/heads/main/icon/nguonc.ico",
         "apiVersion":  1,
-        "fileHash":  "sha256-e8fbf5c8bfff1dea92974377686ec04c78a89ea61d0127738f42083e49b3cd7b"
+        "fileHash":  "sha256-2a37617d4f616c64a4737ce485302919c078afc709bf9ee5b21306fc4d1280e1"
     },
     {
         "url":  "https://raw.githubusercontent.com/TNB88/FilmFree/038c0a11ffd357b8a1bf0951604c991820003534/unlocked_gitlab/MotChillProvider.cs3",
